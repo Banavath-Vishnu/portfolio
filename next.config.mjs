@@ -15,6 +15,8 @@ const nextConfig = {
   experimental: {
     // Room for a 4 MB image upload plus form overhead.
     serverActions: { bodySizeLimit: '4.5mb' },
+    // Policy for `next upgrade --agent` and the upgrade reminders in `next dev` / `next build`.
+    agentUpgrade: 'security',
   },
   async redirects() {
     return [
