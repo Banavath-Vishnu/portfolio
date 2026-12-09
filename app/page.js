@@ -1,5 +1,6 @@
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
+import HeroClassic from '@/components/HeroClassic';
 import Marquee from '@/components/Marquee';
 import About from '@/components/About';
 import Skills from '@/components/Skills';
@@ -51,9 +52,10 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={graph} />
-      <Navbar />
+      <Navbar overlay />
       <main id="top">
         <Hero />
+        <HeroClassic />
         <Marquee />
         <div className="container">
           <About />

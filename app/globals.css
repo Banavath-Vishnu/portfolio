@@ -21,6 +21,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+/* Page scrollbar hidden (takes no width); the page still scrolls by wheel, touch, keyboard and trackpad. */
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 body {
   margin: 0;
   background: var(--bg);
@@ -82,7 +85,6 @@ textarea.input { padding: 14px 18px; resize: vertical; }
 
 /* ---------- Animations ---------- */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
-@keyframes rise { from { opacity: 0; transform: translateX(-50%) translateY(60px); } to { opacity: 1; transform: translateX(-50%); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes glow { 50% { opacity: .8; transform: scale(1.05); } }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -90,7 +92,12 @@ textarea.input { padding: 14px 18px; resize: vertical; }
 .d1 { animation-delay: .12s; } .d2 { animation-delay: .28s; } .d3 { animation-delay: .44s; } .d4 { animation-delay: .6s; } .d5 { animation-delay: .76s; }
 
 /* ---------- Navbar ---------- */
-.nav-wrap { position: sticky; top: 0; z-index: 30; background: rgba(5,7,11,.72); backdrop-filter: blur(14px); }
+/* Height of the nav bar (padding + tallest item); the homepage hero sits under it. */
+:root { --nav-h: 86px; }
+/* Solid (page colour, per theme) once scrolling starts; transparent only at the very top of the page. */
+.nav-wrap { position: sticky; top: 0; z-index: 30; background: var(--bg); box-shadow: 0 1px 0 rgba(200,215,255,.08); transition: background .35s ease, box-shadow .35s ease; }
+.nav-wrap.is-top { background: transparent; box-shadow: none; }
+.nav-wrap--overlay { margin-bottom: calc(-1 * var(--nav-h)); }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 20px; padding-bottom: 20px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: .04em; color: #fff; }
 .nav-links { display: flex; align-items: center; gap: clamp(12px, 2.6vw, 48px); }
@@ -106,7 +113,10 @@ textarea.input { padding: 14px 18px; resize: vertical; }
 .nav-cta { margin-left: 18px; min-height: 46px; padding: 0 34px; font-size: 14px; }
 
 /* ---------- Hero ---------- */
-.hero { position: relative; overflow: hidden; border-radius: 0 0 28px 28px; min-height: 800px; background: var(--hero-bg); }
+/* Dark theme hero: the portrait is the backdrop, and this near-black matches the photo's background.
+   The light theme shows the original hero instead (.hc, see "Hero (light theme)"). */
+/* The nav bar overlaps the top of the hero (Navbar overlay), so the hero reserves its height too. */
+.hero { position: relative; overflow: hidden; border-radius: 0 0 28px 28px; min-height: calc(820px + var(--nav-h)); background: #010709; }
 .hero-grid {
   /* Blueprint grid behind the photo: lines + glowing dots at each crossing, strongest behind the
      portrait and fading out toward the edges. Colours come from the --grid-* tokens (per theme). */
@@ -118,48 +128,97 @@ textarea.input { padding: 14px 18px; resize: vertical; }
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 56px 56px;
   background-position: -28px -28px, 0 0, 0 0;
-  -webkit-mask-image: radial-gradient(ellipse 62% 80% at 30% 72%, #000 0%, rgba(0,0,0,.55) 45%, transparent 82%);
-  mask-image: radial-gradient(ellipse 62% 80% at 30% 72%, #000 0%, rgba(0,0,0,.55) 45%, transparent 82%);
+  -webkit-mask-image: radial-gradient(ellipse 55% 85% at 22% 55%, #000 0%, rgba(0,0,0,.5) 45%, transparent 82%);
+  mask-image: radial-gradient(ellipse 55% 85% at 22% 55%, #000 0%, rgba(0,0,0,.5) 45%, transparent 82%);
 }
 /* A soft band of light that slowly sweeps down the grid. */
 .hero-grid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, var(--grid-scan) 50%, transparent 100%) no-repeat; background-size: 100% 28%; animation: gridScan 9s ease-in-out infinite; }
 @keyframes gridScan { 0% { background-position: 0 -40%; } 100% { background-position: 0 140%; } }
-.hero-glow { position: absolute; left: 30%; bottom: -330px; width: 880px; height: 880px; margin-left: -440px; border-radius: 50%; background: radial-gradient(circle, rgba(110,175,255,.95) 0%, rgba(50,120,255,.6) 22%, rgba(25,70,200,.25) 45%, rgba(4,6,10,0) 68%); animation: glow 7s ease-in-out infinite; }
 .hero-line { position: absolute; height: 1px; width: 130%; transform: rotate(24deg); transform-origin: left; background: rgba(200,215,255,.12); }
-.hero-portrait { position: absolute; left: 30%; bottom: 0; width: 38%; max-width: 620px; min-width: 300px; transform: translateX(-50%); display: flex; justify-content: center; animation: rise 1.4s cubic-bezier(.2,.7,.2,1) both .1s; }
-.hero-portrait svg, .hero-portrait img { width: 100%; height: auto; display: block; }
-.hero-portrait img { filter: brightness(.82) contrast(1.08) saturate(.9) drop-shadow(0 0 28px rgba(90,150,255,.55)); }
-.hero-portrait::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, rgba(4,6,10,0) 45%, rgba(4,6,10,.45) 80%); }
-/* Dark mode (all sizes): only a very light glow behind the photo and a soft halo around it. The photo's
-   rectangular overlay is off here — it left a hard vertical edge beside the shoulder on wide screens. */
-:root:not([data-theme="light"]) .hero-glow { background: radial-gradient(circle, rgba(110,165,255,.22) 0%, rgba(60,115,255,.12) 25%, rgba(30,70,200,.05) 45%, rgba(4,6,10,0) 68%); }
-:root:not([data-theme="light"]) .hero-portrait::after { display: none; }
-:root:not([data-theme="light"]) .hero-portrait img { filter: brightness(.82) contrast(1.08) saturate(.9) drop-shadow(0 0 22px rgba(90,150,255,.32)); }
-.hero-portrait-note { position: absolute; bottom: 120px; font-size: 12px; color: #7f8aa3; white-space: nowrap; }
-.hero-content { position: relative; z-index: 2; padding: 92px 5% 0; }
+/* Portrait backdrop, pinned to the right edge. Its left side fades out (mask) so the grid and lines
+   behind it fade away under the photo; the overlay softens the top and bottom into the hero colour
+   (same as the photo's background), so there is no visible seam. */
+.hero-bg { position: absolute; top: 0; right: 0; bottom: 0; width: 64%; animation: heroBgIn 1.6s cubic-bezier(.2,.7,.2,1) both;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 16%, #000 46%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 16%, #000 46%); }
+.hero-bg img { object-fit: cover; object-position: 50% 30%; }
+.hero-bg::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(0deg, #010709 0%, rgba(1,7,9,0) 22%),
+              linear-gradient(180deg, rgba(1,7,9,.6) 0%, rgba(1,7,9,0) 14%); }
+@keyframes heroBgIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+.hero-inner { position: relative; z-index: 2; display: flex; align-items: center; max-width: 1320px; margin: 0 auto; min-height: calc(820px + var(--nav-h)); padding: calc(64px + var(--nav-h)) 5% 96px; }
+/* Text column stays on the dark left side; wide enough for "I build" + the longest word (≈9.4em). */
+.hero-content { display: flex; flex-direction: column; align-items: flex-start; width: min(620px, 52%); }
+.hero-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #9fb0cc; }
+.hero-dot { width: 8px; height: 8px; border-radius: 50%; background: #5fd4e0; box-shadow: 0 0 0 4px rgba(95,212,224,.16); }
 .hero-title { margin: 0; display: flex; flex-direction: column; letter-spacing: -0.055em; line-height: 1.02; }
-.hero-l1 { display: inline-flex; align-items: center; gap: 28px; padding-left: 16%; font-size: clamp(44px, 6.6vw, 94px); font-weight: 300; color: #e9ecf2; }
+.hero-l1 { display: inline-flex; align-items: center; gap: 24px; font-size: clamp(38px, 4.4vw, 68px); font-weight: 300; color: #e9ecf2; }
 .hero-ring { animation: spin 10s linear infinite; flex-shrink: 0; }
-/* Indent up to 40%, but never so far that "I build" + the longest word (≈9.4em) runs past the edge. */
-.hero-l2 { position: relative; display: flex; align-items: flex-start; gap: .24em; padding-left: max(12%, min(40%, calc(100% - 9.4em))); font-size: clamp(42px, 6.2vw, 88px); font-weight: 500; line-height: 1.12; color: #fff; white-space: nowrap; }
+.hero-l2 { position: relative; display: flex; align-items: flex-start; gap: .24em; font-size: clamp(36px, 4.2vw, 64px); font-weight: 500; line-height: 1.12; color: #fff; white-space: nowrap; }
 /* Rotating word: the window is tall enough for descenders (p, y, g) so nothing gets clipped. */
 .word-mask { display: inline-block; overflow: hidden; padding-bottom: .14em; margin-bottom: -.14em; }
 .word-current { display: inline-block; animation: wordIn .7s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes wordIn { from { opacity: 0; transform: translateY(70%); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-.hero-right { margin-left: 40%; display: flex; flex-direction: column; align-items: flex-start; gap: 44px; padding: 52px 0 64px; }
-.hero-copy { margin: 0; align-self: stretch; max-width: 470px; text-align: center; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; color: #d6dbe5; }
+.hero-copy { margin: 32px 0 0; max-width: 500px; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; color: #d6dbe5; }
 .hero-copy strong { font-weight: 600; color: #fff; }
-.hero-ctas { display: flex; flex-wrap: wrap; gap: 16px; }
+.hero-ctas { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 40px; }
 .cta-main { gap: 56px; padding: 6px 6px 6px 46px; min-height: 72px; font-weight: 500; font-size: 17px; }
 .cta-main .arrow { width: 62px; height: 62px; }
 .cta-alt { padding: 0 42px; min-height: 72px; font-size: 17px; }
-.hero-tagline { margin: 0; align-self: stretch; max-width: 470px; text-align: center; font-size: 17px; color: #c8cfdc; }
-.award { position: absolute; z-index: 3; left: 6.5%; bottom: 0; width: 228px; height: 280px; padding: 26px 18px; border: 1px solid rgba(220,228,245,.35); border-bottom: 0; background: rgba(8,14,30,.42); backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.hero-tagline { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid rgba(200,215,255,.14); font-size: 15px; color: #aab4c6; }
+/* Award badge in the bottom-right corner, over the photo's dark lower edge. */
+.award { position: absolute; z-index: 3; right: 4%; bottom: 40px; width: 188px; padding: 18px 14px; border: 1px solid rgba(220,228,245,.3); border-radius: 18px; background: rgba(8,14,30,.5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 20px 50px -20px rgba(0,0,0,.7); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .award-year { font-size: 11px; letter-spacing: .24em; color: #c8cfdc; }
 .award-row { display: flex; align-items: center; gap: 4px; color: #eef1f7; }
-.award-title { font-size: 17px; font-weight: 700; line-height: 1.15; color: #fff; }
-.award-sub { font-size: 14px; line-height: 1.4; color: #c8cfdc; }
+.award-title { font-size: 16px; font-weight: 700; line-height: 1.15; color: #fff; }
+.award-sub { font-size: 13px; line-height: 1.4; color: #c8cfdc; }
 .award-sub strong { color: #fff; font-weight: 600; }
+/* On phones let the intro copy wrap naturally instead of leaving one word on its own line. */
+@media (max-width: 480px) { .hero-copy br { display: none; } }
+/* Mid widths: slimmer buttons so both stay on one row inside the text column. */
+@media (min-width: 901px) and (max-width: 1100px) { .cta-main { gap: 32px; padding-left: 32px; } .cta-alt { padding: 0 30px; } }
+
+/* ---------- Hero (light theme): the original design ----------
+   Only one hero is visible: <Hero /> (.hero) in dark, <HeroClassic /> (.hc) in light. The theme is set
+   before first paint, so the other one never flashes. The nav bar overlaps the top (--nav-h). */
+.hc { display: none; }
+:root[data-theme="light"] .hero { display: none; }
+:root[data-theme="light"] .hc { display: block; }
+@keyframes rise { from { opacity: 0; transform: translateX(-50%) translateY(60px); } to { opacity: 1; transform: translateX(-50%); } }
+.hc { position: relative; overflow: hidden; border-radius: 0 0 28px 28px; min-height: calc(800px + var(--nav-h)); background: var(--hero-bg); }
+.hc .hc-grid { --grid-line: rgba(40,70,170,.10); --grid-dot: rgba(50,90,220,.32); --grid-scan: rgba(80,130,255,.10);
+  -webkit-mask-image: radial-gradient(ellipse 62% 80% at 30% 72%, #000 0%, rgba(0,0,0,.55) 45%, transparent 82%);
+  mask-image: radial-gradient(ellipse 62% 80% at 30% 72%, #000 0%, rgba(0,0,0,.55) 45%, transparent 82%); }
+.hc .hero-line { background: rgba(40,70,160,.12) !important; }
+.hc-glow { position: absolute; left: 30%; bottom: -330px; width: 880px; height: 880px; margin-left: -440px; border-radius: 50%; background: radial-gradient(circle, rgba(120,170,255,.34) 0%, rgba(90,145,255,.18) 24%, rgba(130,170,255,.07) 46%, rgba(233,239,249,0) 68%); animation: glow 7s ease-in-out infinite; }
+.hc-portrait { position: absolute; left: 30%; bottom: 0; width: 38%; max-width: 620px; min-width: 300px; transform: translateX(-50%); display: flex; justify-content: center; animation: rise 1.4s cubic-bezier(.2,.7,.2,1) both .1s; }
+.hc-portrait svg, .hc-portrait img { width: 100%; height: auto; display: block; }
+.hc-portrait img { filter: drop-shadow(0 0 24px rgba(90,150,255,.35)); }
+.hc-portrait::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, rgba(233,239,249,0) 50%, rgba(233,239,249,.35) 85%); }
+.hc-portrait-note { position: absolute; bottom: 120px; font-size: 12px; color: #7f8aa3; white-space: nowrap; }
+.hc-content { position: relative; z-index: 2; padding: calc(92px + var(--nav-h)) 5% 0; }
+.hc-title { margin: 0; display: flex; flex-direction: column; letter-spacing: -0.055em; line-height: 1.02; }
+.hc-l1 { display: inline-flex; align-items: center; gap: 28px; padding-left: 16%; font-size: clamp(44px, 6.6vw, 94px); font-weight: 300; color: #1a2236; }
+/* Indent up to 40%, but never so far that "I build" + the longest word (≈9.4em) runs past the edge. */
+.hc-l2 { position: relative; display: flex; align-items: flex-start; gap: .24em; padding-left: max(12%, min(40%, calc(100% - 9.4em))); font-size: clamp(42px, 6.2vw, 88px); font-weight: 500; line-height: 1.12; color: var(--text); white-space: nowrap; }
+.hc-right { margin-left: 40%; display: flex; flex-direction: column; align-items: flex-start; gap: 44px; padding: 52px 0 64px; }
+.hc-copy { margin: 0; align-self: stretch; max-width: 470px; text-align: center; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; color: var(--text-2); }
+.hc-copy strong { font-weight: 600; color: var(--text); }
+.hc-ctas { display: flex; flex-wrap: wrap; gap: 16px; }
+.hc-tagline { margin: 0; align-self: stretch; max-width: 470px; text-align: center; font-size: 17px; color: #4a556c; }
+.hc-award { position: absolute; z-index: 3; left: 6.5%; bottom: 0; width: 228px; height: 280px; padding: 26px 18px; border: 1px solid rgba(20,40,90,.18); border-bottom: 0; background: rgba(255,255,255,.6); backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.hc-award-year { font-size: 11px; letter-spacing: .24em; color: var(--text-2); }
+.hc-award-row { display: flex; align-items: center; gap: 4px; color: var(--text); }
+.hc-award-title { font-size: 17px; font-weight: 700; line-height: 1.15; color: var(--text); }
+.hc-award-sub { font-size: 14px; line-height: 1.4; color: var(--text-2); }
+.hc-award-sub strong { color: var(--text); font-weight: 600; }
+@media (max-width: 900px) {
+  .hc { min-height: auto; }
+  .hc-l1, .hc-l2 { padding-left: 0; }
+  .hc-right { margin-left: 0; padding-bottom: max(380px, 96vw); }
+  .hc-award { display: none; }
+  .hc-portrait { left: 50%; width: 80%; }
+  .hc .hc-grid { -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 78%, #000 0%, rgba(0,0,0,.5) 50%, transparent 85%); mask-image: radial-gradient(ellipse 90% 60% at 50% 78%, #000 0%, rgba(0,0,0,.5) 50%, transparent 85%); background-size: 44px 44px; background-position: -22px -22px, 0 0, 0 0; }
+}
 
 /* ---------- Marquee ---------- */
 .marquee { overflow: hidden; padding: 36px 0; }
@@ -462,14 +521,19 @@ textarea.input { padding: 14px 18px; resize: vertical; }
   .nav-links { display: none; }
   .nav-cta { margin-left: 4px; padding: 0 22px; }
   .hero { min-height: auto; }
-  .hero-l1, .hero-l2 { padding-left: 0; }
-  .hero-right { margin-left: 0; padding-bottom: max(380px, 96vw); }
-  .award { display: none; }
-  .hero-portrait { left: 50%; width: 80%; }
-  .hero-grid { -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 78%, #000 0%, rgba(0,0,0,.5) 50%, transparent 85%); mask-image: radial-gradient(ellipse 90% 60% at 50% 78%, #000 0%, rgba(0,0,0,.5) 50%, transparent 85%); background-size: 44px 44px; background-position: -22px -22px, 0 0, 0 0; }
+  .hero-inner { min-height: 0; padding: calc(48px + var(--nav-h)) 6% calc(min(118vw, 640px) - 40px); }
+  .hero-content { width: 100%; }
+  .hero-bg { top: auto; width: 100%; height: min(118vw, 640px); }
+  .hero-bg img { object-position: 62% 20%; }
+  .hero-bg { -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%); mask-image: linear-gradient(180deg, transparent 0%, #000 30%); }
+  .hero-bg::after { background: linear-gradient(0deg, #010709 0%, rgba(1,7,9,0) 18%); }
+  .award { right: 16px; bottom: 20px; width: 178px; padding: 14px 10px; }
+  .award-title { font-size: 15px; white-space: nowrap; }
+  .hero-grid { -webkit-mask-image: radial-gradient(ellipse 90% 45% at 40% 22%, #000 0%, rgba(0,0,0,.5) 50%, transparent 85%); mask-image: radial-gradient(ellipse 90% 45% at 40% 22%, #000 0%, rgba(0,0,0,.5) 50%, transparent 85%); background-size: 44px 44px; background-position: -22px -22px, 0 0, 0 0; }
   .journey-intro { position: static; }
 }
 @media (max-width: 480px) {
+  :root { --nav-h: 80px; }
   .nav { gap: 12px; }
   .nav-right { gap: 2px; }
   .icon-btn { width: 38px; height: 38px; }
@@ -523,29 +587,15 @@ textarea.input { padding: 14px 18px; resize: vertical; }
 :root[data-theme="light"] .about-photo::before { background: radial-gradient(circle, rgba(64,120,255,.16), rgba(246,248,252,0) 60%); }
 :root[data-theme="light"] .input { border-color: var(--border-2); background: #fff; }
 
-:root[data-theme="light"] .nav-wrap { background: rgba(246,248,252,.8); }
+:root[data-theme="light"] .nav-wrap { box-shadow: 0 1px 0 rgba(20,40,90,.1); }
 :root[data-theme="light"] .logo,
 :root[data-theme="light"] .icon-btn { color: var(--text); }
 :root[data-theme="light"] .nav-links a { color: #7a8499; }
 :root[data-theme="light"] .nav-links a:hover { color: #2b3447; }
 :root[data-theme="light"] .nav-links a.active { color: var(--text); }
+:root[data-theme="light"] .nav-wrap.is-top { box-shadow: none; }
 
-:root[data-theme="light"] .hero-grid { --grid-line: rgba(40,70,170,.10); --grid-dot: rgba(50,90,220,.32); --grid-scan: rgba(80,130,255,.10); }
-:root[data-theme="light"] .hero-glow { background: radial-gradient(circle, rgba(120,170,255,.34) 0%, rgba(90,145,255,.18) 24%, rgba(130,170,255,.07) 46%, rgba(233,239,249,0) 68%); }
-:root[data-theme="light"] .hero-line { background: rgba(40,70,160,.12) !important; }
-:root[data-theme="light"] .hero-portrait img { filter: drop-shadow(0 0 24px rgba(90,150,255,.35)); }
-:root[data-theme="light"] .hero-portrait::after { background: linear-gradient(105deg, rgba(233,239,249,0) 50%, rgba(233,239,249,.35) 85%); }
-:root[data-theme="light"] .hero-l1 { color: #1a2236; }
-:root[data-theme="light"] .hero-l2,
-:root[data-theme="light"] .hero-copy strong { color: var(--text); }
-:root[data-theme="light"] .hero-copy { color: var(--text-2); }
-:root[data-theme="light"] .hero-tagline { color: #4a556c; }
-:root[data-theme="light"] .award { border-color: rgba(20,40,90,.18); background: rgba(255,255,255,.6); }
-:root[data-theme="light"] .award-year,
-:root[data-theme="light"] .award-sub { color: var(--text-2); }
-:root[data-theme="light"] .award-title,
-:root[data-theme="light"] .award-sub strong,
-:root[data-theme="light"] .award-row { color: var(--text); }
+
 
 :root[data-theme="light"] .marquee-item { color: #b4bdd0; }
 :root[data-theme="light"] .skill-num { color: #8a94ab; }

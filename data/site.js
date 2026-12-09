@@ -14,7 +14,8 @@ export const site = {
   resume: '/resume.pdf',
   // About-section photo, and a background-removed head-and-shoulders cutout for the hero.
   portrait: '/about.webp',
-  heroPortrait: '/portrait-hero.webp',
+  heroPortrait: '/hero-portrait.webp', // dark-theme hero (full-bleed photo)
+  heroPortraitLight: '/portrait-hero.webp', // light-theme hero (original cut-out)
 };
 
 // Rotating words in the hero: "I build …"

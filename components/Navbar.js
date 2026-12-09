@@ -2,10 +2,12 @@ import { site } from '@/data/site';
 import { GitHubIcon, LinkedInIcon, LogoMark } from './Icons';
 import NavLinks from './NavLinks';
 import ThemeToggle from './ThemeToggle';
+import NavShell from './NavShell';
 
-export default function Navbar() {
+// overlay: the bar sits over the page's first section (the homepage hero) rather than above it.
+export default function Navbar({ overlay = false }) {
   return (
-    <header className="nav-wrap">
+    <NavShell overlay={overlay}>
       <nav aria-label="Main" className="container nav">
         <a href="/" className="logo"><LogoMark />{site.shortName}</a>
         <NavLinks />
@@ -16,6 +18,6 @@ export default function Navbar() {
           <a href={site.resume} className="pill pill--outline nav-cta" data-track="resume_click" data-track-label="nav">Resume</a>
         </div>
       </nav>
-    </header>
+    </NavShell>
   );
 }
