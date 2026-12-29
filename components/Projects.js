@@ -3,15 +3,19 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { LogoMark } from './Icons';
 
-// Compact Netflix-style projects: category pills + one scrolling row of square cards.
+// Compact Netflix-style projects: category pills + one scrolling row of wide cards.
 
 const Chevron = ({ dir }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
   </svg>
 );
+
+const GAP = 12; // between tiles, as in .nf-track
+const tileStep = (el) => (el.firstElementChild?.offsetWidth ?? 0) + GAP;
+// How far one arrow press moves: as many tiles as fully fit (at least one), so none is ever skipped.
+const pageStep = (el) => Math.max(1, Math.floor((el.clientWidth - 56 + GAP) / tileStep(el))) * tileStep(el); // 56: the track's side padding
 
 function Art({ project, sizes }) {
   if (project.image) return <Image src={project.image} alt="" fill sizes={sizes} style={{ objectFit: 'cover' }} />;
@@ -40,9 +44,11 @@ export default function Projects({ projects, categories = [] }) {
     if (!el) return;
     el.scrollLeft = 0;
     const update = () => {
-      const step = el.clientWidth - 56; // one visible screen of tiles (minus the track's side padding)
-      const pages = Math.max(1, Math.ceil((el.scrollWidth - 56) / step - 0.05));
-      const page = Math.min(pages - 1, Math.round(el.scrollLeft / step));
+      const step = pageStep(el);
+      const max = el.scrollWidth - el.clientWidth;
+      const pages = 1 + Math.max(0, Math.ceil(max / step - 0.05));
+      // The last move is usually a partial one, so the end always counts as the last page.
+      const page = el.scrollLeft >= max - 4 ? pages - 1 : Math.min(pages - 1, Math.round(el.scrollLeft / step));
       setRow({ page, pages, atStart: el.scrollLeft <= 4, atEnd: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
     };
     update();
@@ -51,7 +57,59 @@ export default function Projects({ projects, categories = [] }) {
     return () => { el.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
   }, [filter, projects]);
 
-  const slide = (dir) => track.current?.scrollBy({ left: dir * (track.current.clientWidth - 56), behavior: 'smooth' });
+  // Drag the row with a mouse (touch and trackpads already scroll it natively).
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    let drag = null;
+    let dragged = false;
+    let settle;
+    const move = (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (!dragged && Math.abs(dx) < 6) return; // still a click
+      dragged = true;
+      el.classList.add('is-dragging');
+      el.scrollLeft = drag.left - dx;
+    };
+    const up = () => {
+      if (!drag) return;
+      const moved = el.scrollLeft - drag.left;
+      drag = null;
+      if (!dragged) return;
+      // Glide to the next tile in the drag's direction, then hand back to scroll snapping.
+      const tile = tileStep(el);
+      const at = el.scrollLeft / tile;
+      const target = Math.abs(moved) < 40 ? Math.round(at) : moved > 0 ? Math.ceil(at) : Math.floor(at);
+      el.scrollTo({ left: target * tile, behavior: 'smooth' });
+      settle = setTimeout(() => el.classList.remove('is-dragging'), 500);
+    };
+    const down = (e) => {
+      dragged = false;
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      clearTimeout(settle);
+      drag = { x: e.clientX, left: el.scrollLeft };
+    };
+    const click = (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }; // a drag must not open the project
+    const noGhost = (e) => e.preventDefault(); // the browser's own link/image dragging
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('click', click, true);
+    el.addEventListener('dragstart', noGhost);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      clearTimeout(settle);
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('click', click, true);
+      el.removeEventListener('dragstart', noGhost);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [filter, projects]);
+
+  const slide = (dir) => track.current?.scrollBy({ left: dir * pageStep(track.current), behavior: 'smooth' });
   const pick = (f) => {
     if (f === filter || fading) return;
     setFading(true);
@@ -83,8 +141,7 @@ export default function Projects({ projects, categories = [] }) {
             <div className={`nf-track${fading ? ' is-fading' : ''}`} ref={track} key={filter}>
               {items.map((p, i) => (
                 <Link key={p.slug} href={`/projects/${p.slug}`} data-track="project_open" data-track-label={p.slug} className="nf-tile" style={{ '--i': i }}>
-                  <span className="nf-tile-art"><Art project={p} sizes="(max-width: 560px) 80vw, (max-width: 900px) 48vw, 33vw" /></span>
-                  <span className="nf-badge nf-tile-badge" aria-hidden="true"><LogoMark /></span>
+                  <span className="nf-tile-art"><Art project={p} sizes="(max-width: 560px) 92vw, (max-width: 900px) 64vw, 43vw" /></span>
                   <span className="nf-tile-info">
                     <span className="nf-tile-cat">{p.cat}</span>
                     <span className="nf-tile-name">{p.name}</span>

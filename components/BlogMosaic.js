@@ -8,6 +8,20 @@ import { formatViews } from '@/data/site';
 const PER_PAGE = 10;
 const FADE_MS = 220;
 
+// `posts` arrives newest first, so the date sorts only need that order or its reverse.
+const SORTS = {
+  popular: { label: 'Most read', apply: (list) => [...list].sort((a, b) => b.views - a.views) },
+  newest: { label: 'Newest first', apply: (list) => list },
+  oldest: { label: 'Oldest first', apply: (list) => [...list].reverse() },
+  title: { label: 'Title A–Z', apply: (list) => [...list].sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', numeric: true })) },
+};
+
+// Every word typed must appear somewhere in the post.
+function matches(post, words) {
+  const text = `${post.title} ${post.tag} ${post.excerpt} ${post.content}`.toLowerCase();
+  return words.every((w) => text.includes(w));
+}
+
 // Tile size follows views relative to the most-read post, so popular posts take more room.
 function sizeFor(views, max) {
   const r = views / max;
@@ -20,8 +34,9 @@ function sizeFor(views, max) {
 const CELLS = { xl: 4, wide: 2, tall: 2, sm: 1 };
 
 // Promote the most-viewed small tiles to wide until the tiles fill whole 4-column rows, so the grid never ends with a hole.
-function layout(list, max) {
-  const sizes = list.map((p) => sizeFor(p.views, max));
+// `even` starts every tile small: mixed sizes get packed out of order, which would scramble a date or A–Z sort.
+function layout(list, max, even) {
+  const sizes = list.map((p) => (even ? 'sm' : sizeFor(p.views, max)));
   let cells = sizes.reduce((n, s) => n + CELLS[s], 0);
   for (let i = 0; i < sizes.length && cells % 4 !== 0; i++) {
     if (sizes[i] === 'sm') { sizes[i] = 'wide'; cells += 1; }
@@ -31,6 +46,8 @@ function layout(list, max) {
 
 export default function BlogMosaic({ posts, topics = [] }) {
   const [tag, setTag] = useState('All');
+  const [sort, setSort] = useState('popular');
+  const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [fading, setFading] = useState(false);
   const [bar, setBar] = useState(null); // sliding tab underline: { left, top, width }
@@ -43,13 +60,13 @@ export default function BlogMosaic({ posts, topics = [] }) {
   const used = new Set(posts.map((p) => p.tag));
   const tabs = ['All', ...topics.filter((t) => used.has(t)), ...[...used].filter((t) => t && !topics.includes(t))];
   const max = Math.max(...posts.map((p) => p.views));
-  const byViews = [...posts].sort((a, b) => b.views - a.views);
-  const filtered = tag === 'All' ? byViews : byViews.filter((p) => p.tag === tag);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = SORTS[sort].apply(posts).filter((p) => (tag === 'All' || p.tag === tag) && matches(p, words));
   const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   const current = Math.min(page, pages);
   const shown = filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE);
-  const sizes = layout(shown, max);
-  const view = `${tag}-${current}`;
+  const sizes = layout(shown, max, sort !== 'popular');
+  const view = `${tag}-${sort}-${current}`;
 
   // Fade the current tiles out, then swap in the new set (which animates in via CSS).
   function change(update, scroll) {
@@ -99,6 +116,17 @@ export default function BlogMosaic({ posts, topics = [] }) {
         {bar && <span className="mosaic-tab-bar" style={{ transform: `translate(${bar.left}px, ${bar.top}px)`, width: bar.width }} aria-hidden="true" />}
       </div>
 
+      <div className="mosaic-tools">
+        <input type="search" className="input mosaic-search" placeholder="Search posts" aria-label="Search posts" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
+        <label className="mosaic-sort">
+          <span>Sort by</span>
+          <select className="input" value={sort} onChange={(e) => { const next = e.target.value; change(() => { setSort(next); setPage(1); }); }}>
+            {Object.entries(SORTS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="sr-only" role="status">{words.length > 0 ? `${filtered.length} ${filtered.length === 1 ? 'post' : 'posts'} found` : ''}</p>
+
       <div className={`mosaic${fading ? ' is-fading' : ''}`} ref={gridRef} key={view}>
         {shown.map((p, i) => (
           <Link key={p.slug} href={`/blog/${p.slug}`} data-track="post_open" data-track-label={p.slug} className={`tile tile--${sizes[i]}`} style={{ '--i': i }}>
@@ -113,7 +141,12 @@ export default function BlogMosaic({ posts, topics = [] }) {
         ))}
       </div>
 
-      {filtered.length === 0 && <p className="mosaic-empty">No posts in this topic yet.</p>}
+      {filtered.length === 0 && (words.length > 0 ? (
+        <p className="mosaic-empty">
+          No posts match “{query.trim()}”{tag !== 'All' && ` in ${tag}`}.{' '}
+          <button type="button" className="mosaic-clear" onClick={() => { setQuery(''); setPage(1); }}>Clear search</button>
+        </p>
+      ) : <p className="mosaic-empty">No posts in this topic yet.</p>)}
 
       {pages > 1 && (
         <nav className="pager" aria-label="Blog pages">

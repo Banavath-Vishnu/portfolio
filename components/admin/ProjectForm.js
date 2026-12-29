@@ -126,7 +126,7 @@ export default function ProjectForm({ project, heading, notice, alert, filters =
             <h3>Screenshot</h3>
             {project?.image && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={project.image} alt="" className="adm-cover-preview" />
+              <img src={project.image} alt="" className="adm-cover-preview adm-cover-preview--contain" />
             )}
             <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="input admin-file" aria-label="Screenshot" />
             <span className="admin-hint">JPG, PNG or WebP · max 4 MB</span>

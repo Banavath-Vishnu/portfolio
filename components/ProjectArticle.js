@@ -1,13 +1,15 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import Prose from './Prose';
+import ProjectNav from './ProjectNav';
 import ShareBar from './ShareBar';
-import { renderContent } from '@/lib/markdown';
+import { renderContent, withHeadings } from '@/lib/markdown';
 import { DEFAULT_COVER } from '@/lib/content';
 
 // The project page body. Shared by the live page and the admin preview so they can't drift apart.
 export default function ProjectArticle({ project, more = [], children }) {
-  const html = renderContent(project.content, project.format);
+  const { html, headings } = withHeadings(renderContent(project.content, project.format));
+  const sections = children ? [...headings, { id: 'comments', text: 'Comments', level: 2 }] : headings;
   const external = project.href && /^https?:\/\//.test(project.href);
 
   return (
@@ -29,9 +31,10 @@ export default function ProjectArticle({ project, more = [], children }) {
         </header>
 
         <div className="project-cover fu d1">
-          <Image src={project.image || DEFAULT_COVER} alt={project.image ? `${project.name} screenshot` : ''} fill priority sizes="(max-width: 1280px) 100vw, 1224px" style={{ objectFit: 'cover' }} />
+          <Image src={project.image || DEFAULT_COVER} alt={project.image ? `${project.name} screenshot` : ''} width={1600} height={900} preload fetchPriority="high" sizes="(max-width: 1280px) 100vw, 1224px" className="cover-full" />
         </div>
 
+        <div className="project-layout">
         <div className="project-content">
           {html ? (
             <Prose html={html} />
@@ -42,6 +45,8 @@ export default function ProjectArticle({ project, more = [], children }) {
           <ShareBar title={project.name} path={`/projects/${project.slug}`} label="Like this project? Share it" />
           {/* Comments (live page only; the admin preview passes none) */}
           {children}
+        </div>
+        <ProjectNav sections={sections} projects={more} />
         </div>
       </article>
 

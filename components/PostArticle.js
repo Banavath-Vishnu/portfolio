@@ -15,7 +15,7 @@ export default function PostArticle({ post }) {
       <h1 className="post-title post-title--lg">{post.title}</h1>
       <div className="post-meta"><span>By {site.name}</span><span aria-hidden="true">•</span><span>{post.date}</span><span aria-hidden="true">•</span><span>{post.readTime}</span><span aria-hidden="true">•</span><span>{formatViews(post.views)}</span></div>
       <ShareBar title={post.title} path={`/blog/${post.slug}`} compact />
-      <div className="post-img" style={{ position: 'relative', aspectRatio: '16 / 9' }}><Image src={post.cover} alt={post.title} fill priority sizes="(max-width: 860px) 100vw, 820px" style={{ objectFit: 'cover' }} /></div>
+      <div className="post-img"><Image src={post.cover} alt={post.title} width={1600} height={900} preload fetchPriority="high" sizes="(max-width: 860px) 100vw, 820px" className="cover-full" /></div>
       <div className="rule-thick" />
       {html ? (
         <Prose html={html} />

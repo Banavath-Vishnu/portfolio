@@ -105,7 +105,7 @@ export default function PostForm({ post, heading, notice, alert, topics = [] }) 
             <h3>Cover image</h3>
             {post?.coverUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={post.coverUrl} alt="" className="adm-cover-preview" />
+              <img src={post.coverUrl} alt="" className="adm-cover-preview adm-cover-preview--contain" />
             )}
             <input id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="input admin-file" aria-label="Cover image" />
             <span className="admin-hint">JPG, PNG or WebP · max 4 MB</span>
